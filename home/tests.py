@@ -1636,3 +1636,15 @@ class DatumZonderJaarTests(TestCase):
         self.assertEqual(parse_nl_datum('4 oktober 2026'), date(2026, 10, 4))
         # Datum die dit jaar nog moet komen hoort bij vorig jaar
         self.assertEqual(parse_nl_datum('15 december'), date(2025, 12, 15))
+
+
+class DatumKiezerTests(FilmToevoegenTests):
+    def test_datumkiezer_wordt_nette_tekst(self):
+        r = self._post(self._client('coach'), {**self.WEDSTRIJD, 'page_id': self.archief.id, 'datum_str': '2026-11-29'})
+        self.assertEqual(r.status_code, 200, r.content)
+        self.archief.refresh_from_db()
+        self.assertEqual(self.archief.wedstrijden[-1].value['datum_str'], '29 november 2026')
+
+    def test_ongeldige_datum(self):
+        r = self._post(self._client('coach'), {**self.WEDSTRIJD, 'page_id': self.archief.id, 'datum_str': 'gisteren'})
+        self.assertEqual(r.status_code, 400)

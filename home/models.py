@@ -310,6 +310,23 @@ def parse_nl_datum(tekst):
     return None
 
 
+MAAND_NAMEN = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli',
+               'augustus', 'september', 'oktober', 'november', 'december']
+
+
+def nl_datum_tekst(d):
+    """date(2026, 11, 29) -> '29 november 2026'."""
+    return f"{d.day} {MAAND_NAMEN[d.month - 1]} {d.year}"
+
+
+def wedstrijd_beheer_waarden(value):
+    """Waarden voor het bewerk-formulier; de datum als JJJJ-MM-DD zodat de datumkiezer hem toont."""
+    waarden = dict(value)
+    datum = parse_nl_datum(waarden.get('datum_str'))
+    waarden['datum_str'] = datum.isoformat() if datum else ''
+    return waarden
+
+
 def laatste_wedstrijd(archief_page):
     """
     Geeft (index, block) van de laatst gespeelde wedstrijd uit het archief, of (None, None).
@@ -445,7 +462,7 @@ class WedstrijdenArchiefPage(Page):
         context['is_moderator'] = is_moderator(request.user)
         context['kan_film_toevoegen'] = kan_film_toevoegen(request.user, self)
         context['beheer_data'] = (
-            {b.id: dict(b.value) for b in self.wedstrijden} if context['kan_film_toevoegen'] else {}
+            {b.id: wedstrijd_beheer_waarden(b.value) for b in self.wedstrijden} if context['kan_film_toevoegen'] else {}
         )
         return context
 

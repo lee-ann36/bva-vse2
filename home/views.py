@@ -12,7 +12,7 @@ import json
 import secrets
 
 from django.http import JsonResponse
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -25,6 +25,8 @@ from .models import (
     WedstrijdReactie,
     is_moderator,
     kan_film_toevoegen,
+    nl_datum_tekst,
+    parse_nl_datum,
     youtube_embed_url,
 )
 
@@ -171,6 +173,15 @@ def _tekstveld(data, naam, max_len, verplicht=False):
     return waarde
 
 
+def _datumveld(data, naam):
+    """Datum uit de datumkiezer (JJJJ-MM-DD) opslaan als '29 november 2026'."""
+    waarde = _tekstveld(data, naam, 255, verplicht=True)
+    datum = parse_nl_datum(waarde)  # leest JJJJ-MM-DD en ook '29 november 2026'
+    if not datum:
+        raise ValueError('Kies een geldige datum.')
+    return nl_datum_tekst(datum)
+
+
 def _youtube_veld(data, naam, verplicht=False):
     url = _tekstveld(data, naam, 500, verplicht=verplicht)
     if url and not youtube_embed_url(url):
@@ -199,7 +210,7 @@ def film_toevoegen(request):
             veld, block_type = page.wedstrijden, 'wedstrijd'
             waarde = {
                 'titel': _tekstveld(data, 'titel', 255, verplicht=True),
-                'datum_str': _tekstveld(data, 'datum_str', 255, verplicht=True),
+                'datum_str': _datumveld(data, 'datum_str'),
                 'uitslag': _tekstveld(data, 'uitslag', 255, verplicht=True),
                 'youtube_url': _youtube_veld(data, 'youtube_url', verplicht=True),
             }
