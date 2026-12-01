@@ -13,6 +13,8 @@ De service worker houdt het simpel en veilig:
 """
 import json
 
+from django.conf import settings
+
 from django.http import HttpResponse
 from django.shortcuts import render
 from django.templatetags.static import static
@@ -51,6 +53,8 @@ def manifest(request):
 
 SERVICE_WORKER = """
 const CACHE = '%(versie)s';
+// Lokaal ontwikkelen (DEBUG): CSS/JS nooit uit de cache, anders zie je oude versies
+const DEV = %(dev)s;
 const OFFLINE = '/offline/';
 
 self.addEventListener('install', event => {
@@ -74,6 +78,7 @@ self.addEventListener('fetch', event => {
 
     // Statische bestanden: snel uit de cache, op de achtergrond verversen
     if (url.pathname.startsWith('/static/')) {
+        if (DEV) return;
         event.respondWith(caches.open(CACHE).then(async cache => {
             const cached = await cache.match(req);
             const vers = fetch(req).then(res => { if (res.ok) cache.put(req, res.clone()); return res; }).catch(() => cached);
@@ -133,7 +138,8 @@ self.addEventListener('notificationclick', event => {
 
 def service_worker(request):
     iconen = ', '.join(json.dumps(static(f'img/app/{n}')) for n in ('icon-192.png', 'apple-touch-icon.png'))
-    js = SERVICE_WORKER % {'versie': SW_VERSIE, 'iconen': iconen, 'icoon': json.dumps(static('img/app/icon-192.png'))}
+    js = SERVICE_WORKER % {'versie': SW_VERSIE, 'iconen': iconen, 'icoon': json.dumps(static('img/app/icon-192.png')),
+                         'dev': 'true' if settings.DEBUG else 'false'}
     response = HttpResponse(js, content_type='application/javascript; charset=utf-8')
     response['Cache-Control'] = 'no-cache'
     response['Service-Worker-Allowed'] = '/'

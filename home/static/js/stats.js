@@ -359,6 +359,12 @@
     let gastWegId = null;
 
     function modal(el) { return window.bootstrap.Modal.getOrCreateInstance(el); }
+    // Sluiten tijdens de open-animatie negeert Bootstrap; dan sluiten we zodra hij helemaal open is
+    function sluit(el) { el.dataset.sluiten = '1'; modal(el).hide(); }
+    [gastModalEl, gastWegEl].forEach(el => {
+        el.addEventListener('shown.bs.modal', () => { if (el.dataset.sluiten) modal(el).hide(); });
+        el.addEventListener('hidden.bs.modal', () => { delete el.dataset.sluiten; });
+    });
     function toonFout(el, tekst) { el.textContent = tekst; el.classList.toggle('d-none', !tekst); }
 
     function gastNieuw() {
@@ -383,7 +389,7 @@
             data.spelers.push(res.speler);
             spelerNaam[res.speler.id] = res.speler.naam;
             gekozen = res.speler.id;
-            modal(gastModalEl).hide();
+            sluit(gastModalEl);
             render();
         } catch (err) {
             toonFout(gastFout, err.message || 'Toevoegen lukte niet. Heb je internet?');
@@ -406,7 +412,7 @@
             await postJson('/api/stats/gast-verwijderen/', { page_id: data.page_id, speler_id: gastWegId });
             data.spelers = data.spelers.filter(s => s.id !== gastWegId);
             if (gekozen === gastWegId) gekozen = null;
-            modal(gastWegEl).hide();
+            sluit(gastWegEl);
             render();
         } catch (err) {
             toonFout(gastWegFout, err.message || 'Verwijderen lukte niet. Heb je internet?');
