@@ -45,7 +45,13 @@ STANDAARD_ICAL = 'https://api.foys.io/competition/public-api/v1/teams/a88d961d-9
 class Command(BaseCommand):
     help = 'Maakt pagina\'s, groepen en accounts aan als ze nog niet bestaan.'
 
+    def stap(self, tekst):
+        # Voortgang in het log, zodat je bij een hangende start ziet waar het blijft
+        self.stdout.write(f'opstarten: {tekst}')
+        self.stdout.flush()
+
     def handle(self, *args, **options):
+        self.stap('homepage controleren')
         home = HomePage.objects.order_by('path').first()
         if home is None:
             self.stdout.write(self.style.WARNING('Geen homepage gevonden; pagina\'s overgeslagen.'))
@@ -69,14 +75,18 @@ class Command(BaseCommand):
                 self.stdout.write(f'Pagina aangemaakt: {titel}')
 
         # Groepen en rechten (de bestaande commando's zijn veilig om opnieuw te draaien)
+        self.stap('rechten coaches')
         call_command('coach_rechten', stdout=open(os.devnull, 'w'))
+        self.stap('rechten trainers')
         call_command('trainer_rechten', stdout=open(os.devnull, 'w'))
+        self.stap('rechten statistieken')
         stats_groep, _ = Group.objects.get_or_create(name='Statistieken')
         page_perms = Permission.objects.filter(content_type__app_label='wagtailcore', codename__in=['change_page', 'publish_page'])
         for pagina in StatsPage.objects.all():
             for perm in page_perms:
                 GroupPagePermission.objects.get_or_create(group=stats_groep, page=pagina, permission=perm)
 
+        self.stap('accounts controleren')
         User = get_user_model()
         naam, wachtwoord = os.environ.get('ADMIN_GEBRUIKER'), os.environ.get('ADMIN_WACHTWOORD')
         if naam and wachtwoord and not User.objects.filter(username=naam).exists():
