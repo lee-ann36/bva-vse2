@@ -349,10 +349,32 @@
         }
     }
 
-    async function gastNieuw() {
-        const naam = (prompt('Naam van de gastspeler (van een ander team):') || '').trim();
-        if (!naam) return;
-        const nr = (prompt('Rugnummer (mag leeg blijven):') || '').trim();
+    // Gastspelers: toevoegen en weghalen via een nette pop-up (Bootstrap-modal)
+    const gastModalEl = document.getElementById('gastModal');
+    const gastForm = gastModalEl.querySelector('[data-gast-form]');
+    const gastFout = gastModalEl.querySelector('[data-gast-fout]');
+    const gastWegEl = document.getElementById('gastWegModal');
+    const gastWegFout = gastWegEl.querySelector('[data-gast-weg-fout]');
+    let gastWegId = null;
+
+    function modal(el) { return window.bootstrap.Modal.getOrCreateInstance(el); }
+    function toonFout(el, tekst) { el.textContent = tekst; el.classList.toggle('d-none', !tekst); }
+
+    function gastNieuw() {
+        gastForm.reset();
+        toonFout(gastFout, '');
+        modal(gastModalEl).show();
+    }
+    gastModalEl.addEventListener('shown.bs.modal', () => gastForm.elements.naam.focus());
+
+    gastForm.addEventListener('submit', async e => {
+        e.preventDefault();
+        const naam = gastForm.elements.naam.value.trim();
+        const nr = gastForm.elements.rugnummer.value.trim();
+        if (!naam) { toonFout(gastFout, 'Vul een naam in.'); gastForm.elements.naam.focus(); return; }
+        if (nr && !(/^\d+$/.test(nr) && Number(nr) <= 99)) { toonFout(gastFout, 'Rugnummer moet een getal van 0 t/m 99 zijn.'); return; }
+        const knop = gastForm.querySelector('[type="submit"]');
+        knop.disabled = true;
         try {
             const res = await postJson('/api/stats/gast-toevoegen/', {
                 page_id: data.page_id, wedstrijd_id: data.wedstrijd_id, naam: naam, rugnummer: nr,
@@ -360,23 +382,37 @@
             data.spelers.push(res.speler);
             spelerNaam[res.speler.id] = res.speler.naam;
             gekozen = res.speler.id;
+            modal(gastModalEl).hide();
             render();
-        } catch (e) {
-            alert(e.message || 'Gastspeler toevoegen lukte niet. Heb je internet?');
+        } catch (err) {
+            toonFout(gastFout, err.message || 'Toevoegen lukte niet. Heb je internet?');
+        } finally {
+            knop.disabled = false;
         }
+    });
+
+    function gastWeg(id) {
+        gastWegId = id;
+        gastWegEl.querySelector('[data-gast-weg-naam]').textContent = spelerNaam[id] || 'Deze gastspeler';
+        toonFout(gastWegFout, '');
+        modal(gastWegEl).show();
     }
 
-    async function gastWeg(id) {
-        if (!confirm('Gastspeler ' + (spelerNaam[id] || '') + ' weghalen?')) return;
+    gastWegEl.querySelector('[data-gast-weg-ok]').addEventListener('click', async e => {
+        const knop = e.currentTarget;
+        knop.disabled = true;
         try {
-            await postJson('/api/stats/gast-verwijderen/', { page_id: data.page_id, speler_id: id });
-            data.spelers = data.spelers.filter(s => s.id !== id);
-            if (gekozen === id) gekozen = null;
+            await postJson('/api/stats/gast-verwijderen/', { page_id: data.page_id, speler_id: gastWegId });
+            data.spelers = data.spelers.filter(s => s.id !== gastWegId);
+            if (gekozen === gastWegId) gekozen = null;
+            modal(gastWegEl).hide();
             render();
-        } catch (e) {
-            alert(e.message || 'Weghalen lukte niet. Heb je internet?');
+        } catch (err) {
+            toonFout(gastWegFout, err.message || 'Weghalen lukte niet. Heb je internet?');
+        } finally {
+            knop.disabled = false;
         }
-    }
+    });
 
     live.addEventListener('click', e => {
         const gw = e.target.closest('[data-gast-weg]');

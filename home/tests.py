@@ -1669,7 +1669,7 @@ class GastSpelerTests(StatsOpzet):
         c = Client()
         c.force_login(self.zoe)
         self.assertIn('"gast": true', c.get(self.page.url + f'?bijhouden={self.w1.id}').content.decode())
-        self.assertNotIn('Lisa', c.get(self.page.url + f'?bijhouden={self.w2.id}').content.decode())
+        self.assertNotIn('"naam": "Lisa"', c.get(self.page.url + f'?bijhouden={self.w2.id}').content.decode())
         # Box score markeert de gast
         self.assertIn('Lisa (gast)', c.get(self.page.url).content.decode())
 

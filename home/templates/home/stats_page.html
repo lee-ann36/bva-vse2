@@ -83,11 +83,11 @@
                 <div class="card-body p-3">
                     <div class="stap-kop">2 · Wat gebeurde er? <span class="fw-normal text-muted" data-gekozen-naam></span></div>
                     <div class="acties-grid mb-2">
-                        <button type="button" class="btn-actie raak" data-soort="2r">2 <i class="bi bi-check-lg"></i></button>
-                        <button type="button" class="btn-actie raak" data-soort="3r">3 <i class="bi bi-check-lg"></i></button>
+                        <button type="button" class="btn-actie raak" data-soort="2r">2 pt <i class="bi bi-check-lg"></i></button>
+                        <button type="button" class="btn-actie raak" data-soort="3r">3 pt <i class="bi bi-check-lg"></i></button>
                         <button type="button" class="btn-actie raak" data-soort="fr">VW <i class="bi bi-check-lg"></i></button>
-                        <button type="button" class="btn-actie mis" data-soort="2m">2 <i class="bi bi-x-lg"></i></button>
-                        <button type="button" class="btn-actie mis" data-soort="3m">3 <i class="bi bi-x-lg"></i></button>
+                        <button type="button" class="btn-actie mis" data-soort="2m">2 pt <i class="bi bi-x-lg"></i></button>
+                        <button type="button" class="btn-actie mis" data-soort="3m">3 pt <i class="bi bi-x-lg"></i></button>
                         <button type="button" class="btn-actie mis" data-soort="fm">VW <i class="bi bi-x-lg"></i></button>
                     </div>
                     <div class="acties-grid acties-klein">
@@ -108,9 +108,9 @@
                 <div class="card-body p-3">
                     <div class="stap-kop">Punten {{ bijhouden.tegenstander }}</div>
                     <div class="acties-grid acties-tegen">
-                        <button type="button" class="btn-actie tegen" data-soort="t1">+1</button>
-                        <button type="button" class="btn-actie tegen" data-soort="t2">+2</button>
-                        <button type="button" class="btn-actie tegen" data-soort="t3">+3</button>
+                        <button type="button" class="btn-actie tegen" data-soort="t1">+1 pt</button>
+                        <button type="button" class="btn-actie tegen" data-soort="t2">+2 pt</button>
+                        <button type="button" class="btn-actie tegen" data-soort="t3">+3 pt</button>
                     </div>
                 </div>
             </div>
@@ -141,6 +141,54 @@
                         <tbody data-tussenstand></tbody>
                     </table>
                 </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Gastspeler toevoegen -->
+<div class="modal fade" id="gastModal" tabindex="-1" aria-labelledby="gastModalTitel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form class="modal-content border-0 rounded-4 shadow" data-gast-form novalidate>
+            <div class="modal-header bg-dark text-white border-0">
+                <h5 class="modal-title fw-bold fs-6" id="gastModalTitel"><i class="bi bi-person-plus me-2"></i>GASTSPELER TOEVOEGEN</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Sluiten"></button>
+            </div>
+            <div class="modal-body">
+                <p class="small text-muted">Speelt er iemand van een ander team mee? Voeg haar of hem hier toe. Er is geen account nodig en de gast hoort alleen bij deze wedstrijd.</p>
+                <div class="row g-3">
+                    <div class="col-8">
+                        <label class="form-label small fw-bold" for="gast-naam">Naam *</label>
+                        <input id="gast-naam" name="naam" class="form-control" placeholder="Bijv. Lisa de Vries" required maxlength="100" autocomplete="off">
+                    </div>
+                    <div class="col-4">
+                        <label class="form-label small fw-bold" for="gast-nr">Rugnummer</label>
+                        <input id="gast-nr" name="rugnummer" type="number" inputmode="numeric" min="0" max="99" class="form-control" placeholder="Bijv. 12">
+                    </div>
+                </div>
+                <div class="alert alert-danger small mt-3 mb-0 d-none" data-gast-fout></div>
+            </div>
+            <div class="modal-footer border-0">
+                <button type="button" class="btn btn-outline-secondary btn-sm px-3" data-bs-dismiss="modal">Annuleren</button>
+                <button type="submit" class="btn btn-slam btn-sm px-4 fw-semibold">Toevoegen</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Gastspeler weghalen -->
+<div class="modal fade" id="gastWegModal" tabindex="-1" aria-labelledby="gastWegTitel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content border-0 rounded-4 shadow">
+            <div class="modal-body p-4 text-center">
+                <i class="bi bi-person-dash fs-2 text-danger"></i>
+                <h5 class="fw-bold fs-6 mt-2 mb-1" id="gastWegTitel">Gastspeler weghalen?</h5>
+                <p class="small text-muted mb-0"><strong data-gast-weg-naam></strong> verdwijnt uit deze wedstrijd.</p>
+                <div class="alert alert-danger small mt-3 mb-0 d-none" data-gast-weg-fout></div>
+            </div>
+            <div class="modal-footer border-0 justify-content-center pt-0">
+                <button type="button" class="btn btn-outline-secondary btn-sm px-3" data-bs-dismiss="modal">Annuleren</button>
+                <button type="button" class="btn btn-danger btn-sm px-3" data-gast-weg-ok>Weghalen</button>
             </div>
         </div>
     </div>
