@@ -15,13 +15,19 @@ import json
 
 from django.conf import settings
 
-from django.http import HttpResponse
+from django.http import HttpResponse, HttpResponseRedirect
 from django.shortcuts import render
 from django.templatetags.static import static
 from django.views.decorators.cache import cache_control
 
 # Verhoog dit als de service worker verandert, dan ruimen telefoons de oude cache op
 SW_VERSIE = 'bva-v3'
+
+
+@cache_control(max_age=86400)
+def favicon(request):
+    """Browsers vragen altijd /favicon.ico op; stuur ze door naar het echte icoontje."""
+    return HttpResponseRedirect(static('img/app/favicon-32.png'))
 
 
 @cache_control(max_age=3600)

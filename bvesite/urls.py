@@ -79,6 +79,7 @@ urlpatterns = [
     path('api/stats/actie-verwijderen/', stat_actie_verwijderen, name='stat_actie_verwijderen'),
 
     # Als app op je telefoon
+    path('favicon.ico', pwa.favicon, name='favicon'),
     path('manifest.webmanifest', pwa.manifest, name='manifest'),
     path('sw.js', pwa.service_worker, name='service_worker'),
     path('offline/', pwa.offline, name='offline'),

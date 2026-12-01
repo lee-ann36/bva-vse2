@@ -41,7 +41,7 @@
         if (!blok) return;
         blok.classList.toggle('d-none', !url);
         const img = blok.querySelector('img');
-        if (img) img.src = url || '';
+        if (img) { if (url) img.src = url; else img.removeAttribute('src'); }
     }
 
     // Formulier versturen (multipart vanwege foto's)
