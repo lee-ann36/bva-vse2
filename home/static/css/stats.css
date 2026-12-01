@@ -51,6 +51,12 @@
 .btn-speler.gekozen { border-color: #58A6C2; background: #58A6C2; color: #ffffff; }
 .btn-speler.gekozen .nr, .btn-speler.gekozen .info { color: rgba(255, 255, 255, 0.85); }
 .btn-speler.gekozen .fouten-veel { color: #ffffff; }
+.btn-speler .gast-verwijder {
+    display: block; margin: 6px auto 0; padding: 4px 8px; width: fit-content; max-width: 100%; border-radius: 999px;
+    font-size: 0.75rem; font-weight: 600; color: #b02a37; background: #fdecee; border: 1px solid #f5c2c7;
+}
+.btn-speler .gast-verwijder:hover { background: #f8d7da; }
+.btn-speler.gekozen .gast-verwijder { color: #ffffff; background: rgba(255, 255, 255, 0.18); border-color: rgba(255, 255, 255, 0.5); }
 .spelers-grid.flits { outline: 3px solid #58A6C2; outline-offset: 4px; border-radius: 14px; }
 .btn-speler:active, .btn-actie:active { transform: scale(0.96); }
 

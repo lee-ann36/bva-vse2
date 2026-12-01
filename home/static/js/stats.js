@@ -310,9 +310,10 @@
             return '<button type="button" class="btn-speler' + (gekozen === s.id ? ' gekozen' : '') + '" data-speler="' + s.id + '">' +
                 (s.nr != null ? '<span class="nr">#' + esc(s.nr) + '</span>' : '<span class="nr">&nbsp;</span>') +
                 '<span class="nm">' + esc(s.naam) + '</span>' +
-                (s.gast ? '<span class="info">gast' + ((perSpeler[s.id] || []).length ? '' :
-                    ' · <span class="text-danger" role="button" data-gast-weg="' + s.id + '">weg</span>') + '</span>' : '') +
+                (s.gast ? '<span class="info">gast · </span>' : '') +
                 '<span class="info">' + t.pts + ' pt · <span class="' + (t.pf >= 4 ? 'fouten-veel' : '') + '">' + t.pf + ' F</span></span>' +
+                (s.gast && !(perSpeler[s.id] || []).length
+                    ? '<span class="gast-verwijder" role="button" data-gast-weg="' + s.id + '"><i class="bi bi-x-circle me-1"></i>Verwijder</span>' : '') +
                 '</button>';
         }).join('');
         live.querySelector('[data-gekozen-naam]').textContent = gekozen ? '· ' + (spelerNaam[gekozen] || '') : '';
@@ -408,7 +409,7 @@
             modal(gastWegEl).hide();
             render();
         } catch (err) {
-            toonFout(gastWegFout, err.message || 'Weghalen lukte niet. Heb je internet?');
+            toonFout(gastWegFout, err.message || 'Verwijderen lukte niet. Heb je internet?');
         } finally {
             knop.disabled = false;
         }
