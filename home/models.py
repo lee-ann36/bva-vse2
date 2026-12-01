@@ -286,7 +286,7 @@ NL_MAANDEN = {
 
 
 def parse_nl_datum(tekst):
-    """Probeer een datum als '4 oktober 2026' of '24-10-2026' te lezen. Geeft None als dat niet lukt."""
+    """Probeer een datum als '4 oktober 2026', '29 november' of '24-10-2026' te lezen. Geeft None als dat niet lukt."""
     tekst = str(tekst or '').strip().lower()
     for fmt in ('%d-%m-%Y', '%d/%m/%Y', '%Y-%m-%d'):
         try:
@@ -294,9 +294,17 @@ def parse_nl_datum(tekst):
         except ValueError:
             pass
     delen = tekst.replace(',', ' ').split()
-    if len(delen) >= 3 and delen[0].isdigit() and delen[2].isdigit() and delen[1].rstrip('.') in NL_MAANDEN:
+    if len(delen) >= 2 and delen[0].isdigit() and delen[1].rstrip('.') in NL_MAANDEN:
+        dag, maand = int(delen[0]), NL_MAANDEN[delen[1].rstrip('.')]
         try:
-            return datetime(int(delen[2]), NL_MAANDEN[delen[1].rstrip('.')], int(delen[0])).date()
+            if len(delen) >= 3 and delen[2].isdigit():
+                return datetime(int(delen[2]), maand, dag).date()
+            # Geen jaartal ('29 november'): neem de meest recente keer dat die datum viel.
+            vandaag = timezone.localdate()
+            datum = datetime(vandaag.year, maand, dag).date()
+            if datum > vandaag:
+                datum = datetime(vandaag.year - 1, maand, dag).date()
+            return datum
         except ValueError:
             return None
     return None

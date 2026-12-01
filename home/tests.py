@@ -1624,3 +1624,15 @@ class WachtwoordBeheerTests(TestCase):
         r = self._client(self.trainer).get(self.team.url)
         self.assertEqual(r.context['accounts'], [])
         self.assertNotContains(r, 'Accounts en wachtwoorden')
+
+
+from home.models import parse_nl_datum
+
+
+class DatumZonderJaarTests(TestCase):
+    @mock.patch('home.models.timezone.localdate', return_value=date(2026, 12, 1))
+    def test_datum_zonder_jaartal(self, _):
+        self.assertEqual(parse_nl_datum('29 november'), date(2026, 11, 29))
+        self.assertEqual(parse_nl_datum('4 oktober 2026'), date(2026, 10, 4))
+        # Datum die dit jaar nog moet komen hoort bij vorig jaar
+        self.assertEqual(parse_nl_datum('15 december'), date(2025, 12, 15))
