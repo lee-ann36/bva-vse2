@@ -18,6 +18,10 @@ class SpelerViewSet(SnippetViewSet):
     search_fields = ['naam']
     ordering = ['rugnummer', 'naam']
 
+    def get_queryset(self, request):
+        # Gastspelers (per stats-wedstrijd) horen niet in de spelerslijst
+        return Speler.objects.filter(gast_bij__isnull=True)
+
 
 class OpdrachtViewSet(SnippetViewSet):
     """Trainingsopdrachten, voor trainers om te bewerken."""

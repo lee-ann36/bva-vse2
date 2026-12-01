@@ -207,7 +207,8 @@ def _bijhouden_context(page, wedstrijd, spelers_alle):
     acties = list(wedstrijd.acties.all())
     film = archief_films().get(wedstrijd.film_block_id) if wedstrijd.film_block_id else None
     in_wedstrijd = {a.speler_id for a in acties if a.speler_id}
-    spelers = [s for s in spelers_alle if s.actief or s.id in in_wedstrijd]
+    spelers = [s for s in spelers_alle
+               if (s.actief and not s.is_gast) or s.id in in_wedstrijd or s.gast_bij_id == wedstrijd.id]
     return {
         'bijhouden': wedstrijd,
         'bijhouden_film': film,
@@ -215,7 +216,7 @@ def _bijhouden_context(page, wedstrijd, spelers_alle):
             'page_id': page.id,
             'wedstrijd_id': wedstrijd.id,
             'tegenstander': wedstrijd.tegenstander,
-            'spelers': [{'id': s.id, 'naam': s.naam, 'nr': s.rugnummer} for s in spelers],
+            'spelers': [{'id': s.id, 'naam': s.naam, 'nr': s.rugnummer, 'gast': s.is_gast} for s in spelers],
             'acties': [{'id': a.id, 'cid': a.client_id, 's': a.speler_id, 'k': a.kwart, 't': a.soort} for a in acties],
             'soorten': dict(StatActie.SOORTEN),
         },
@@ -264,7 +265,7 @@ def stats_context(page, request):
         spelers_volgorde = [s for s in spelers_volgorde if s.id == gekozen_speler.id]
     box = []
     for s in spelers_volgorde:
-        r = tel(per_speler[s.id], s.naam, s)
+        r = tel(per_speler[s.id], f'{s.naam} (gast)' if s.is_gast else s.naam, s)
         box.append({'regel': r, 'cellen': r.cellen(gemiddeld), 'wedstrijden': r.aantal_wedstrijden})
     team = tel(eigen, 'Team totaal')
     team_rij = {'regel': team, 'cellen': team.cellen(gemiddeld, len(getoonde_wedstrijden)),
@@ -324,7 +325,7 @@ def stats_context(page, request):
         'per_kwart': per_kwart,
         'scorebord': scorebord,
         'wedstrijden_lijst': wedstrijden_lijst,
-        'spelers_filter': [s for s in spelers_alle if s.actief or s.stat_acties.exists()],
+        'spelers_filter': [s for s in spelers_alle if not s.is_gast and (s.actief or s.stat_acties.exists())],
         'kwarten': StatActie.KWARTEN,
         'f_wedstrijd': gekozen_wedstrijd,
         'f_kwart': kwart,

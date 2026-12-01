@@ -1648,3 +1648,37 @@ class DatumKiezerTests(FilmToevoegenTests):
     def test_ongeldige_datum(self):
         r = self._post(self._client('coach'), {**self.WEDSTRIJD, 'page_id': self.archief.id, 'datum_str': 'gisteren'})
         self.assertEqual(r.status_code, 400)
+
+
+class GastSpelerTests(StatsOpzet):
+    def test_gast_toevoegen_noteren_en_niet_in_team(self):
+        self.assertEqual(self.post('/api/stats/gast-toevoegen/', {'wedstrijd_id': self.w1.id, 'naam': 'Gast'},
+                                   self.anders).status_code, 403)
+        r = self.post('/api/stats/gast-toevoegen/', {'wedstrijd_id': self.w1.id, 'naam': 'Lisa', 'rugnummer': '12'}, self.zoe)
+        self.assertEqual(r.status_code, 200, r.content)
+        gast = _Speler.objects.get(naam='Lisa')
+        self.assertEqual((gast.rugnummer, gast.actief, gast.gast_bij), (12, False, self.w1))
+
+        # Acties noteren mag bij deze wedstrijd, niet bij een andere
+        data = {'wedstrijd_id': self.w1.id, 'speler_id': gast.id, 'kwart': 1, 'soort': '2r', 'client_id': 'gastgast-0001'}
+        self.assertEqual(self.post('/api/stats/actie/', data, self.zoe).status_code, 200)
+        data.update(wedstrijd_id=self.w2.id, client_id='gastgast-0002')
+        self.assertEqual(self.post('/api/stats/actie/', data, self.zoe).status_code, 400)
+
+        # Bijhoudscherm van deze wedstrijd toont de gast, dat van de andere niet
+        c = Client()
+        c.force_login(self.zoe)
+        self.assertIn('"gast": true', c.get(self.page.url + f'?bijhouden={self.w1.id}').content.decode())
+        self.assertNotIn('Lisa', c.get(self.page.url + f'?bijhouden={self.w2.id}').content.decode())
+        # Box score markeert de gast
+        self.assertIn('Lisa (gast)', c.get(self.page.url).content.decode())
+
+        # Met acties kan de gast niet weg
+        self.assertEqual(self.post('/api/stats/gast-verwijderen/', {'speler_id': gast.id}, self.zoe).status_code, 400)
+        StatActie.objects.filter(speler=gast).delete()
+        self.assertEqual(self.post('/api/stats/gast-verwijderen/', {'speler_id': gast.id}, self.zoe).status_code, 200)
+        self.assertFalse(_Speler.objects.filter(naam='Lisa').exists())
+
+    def test_gewone_speelster_niet_verwijderbaar_als_gast(self):
+        self.assertEqual(self.post('/api/stats/gast-verwijderen/', {'speler_id': self.a.id}, self.zoe).status_code, 404)
+        self.assertTrue(_Speler.objects.filter(id=self.a.id).exists())

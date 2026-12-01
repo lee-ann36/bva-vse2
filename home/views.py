@@ -663,7 +663,7 @@ def speler_opslaan(request):
 
     if bestaand_id:
         try:
-            speler = Speler.objects.get(id=int(bestaand_id))
+            speler = Speler.objects.get(id=int(bestaand_id), gast_bij__isnull=True)
         except (Speler.DoesNotExist, TypeError, ValueError):
             return _fout('Deze speelster bestaat niet meer.', status=404)
     else:
@@ -896,6 +896,45 @@ def wedstrijd_verwijderen(request):
 
 
 @require_POST
+def gast_toevoegen(request):
+    """Gastspeler (van een ander team) toevoegen aan een stats-wedstrijd, zonder account."""
+    data = _lees_json(request)
+    page, fout = _stats_beheer(request, data)
+    if fout:
+        return fout
+    wedstrijd = _stats_wedstrijd(data)
+    if wedstrijd is None:
+        return _fout('Deze wedstrijd bestaat niet meer.', status=404)
+    try:
+        naam = _tekstveld(data, 'naam', 100, verplicht=True)
+    except ValueError as e:
+        return _fout(str(e))
+    rug = str(data.get('rugnummer') or '').strip().lstrip('#')
+    if rug and not (rug.isdigit() and 0 <= int(rug) <= 99):
+        return _fout('Rugnummer moet een getal van 0 t/m 99 zijn.')
+    gast = Speler.objects.create(naam=naam, rugnummer=int(rug) if rug else None, actief=False, gast_bij=wedstrijd)
+    return JsonResponse({'status': 'success',
+                         'speler': {'id': gast.id, 'naam': gast.naam, 'nr': gast.rugnummer, 'gast': True}})
+
+
+@require_POST
+def gast_verwijderen(request):
+    """Gastspeler weghalen; kan alleen zolang er nog geen acties van deze speler zijn."""
+    data = _lees_json(request)
+    page, fout = _stats_beheer(request, data)
+    if fout:
+        return fout
+    try:
+        gast = Speler.objects.get(id=int(data.get('speler_id')), gast_bij__isnull=False)
+    except (Speler.DoesNotExist, TypeError, ValueError):
+        return _fout('Gastspeler niet gevonden.', status=404)
+    if gast.stat_acties.exists():
+        return _fout('Deze gastspeler heeft al acties. Verwijder eerst die acties.')
+    gast.delete()
+    return JsonResponse({'status': 'success'})
+
+
+@require_POST
 def stat_actie(request):
     """Noteer één actie. Dezelfde client_id nog een keer sturen telt niet dubbel."""
     data = _lees_json(request)
@@ -922,6 +961,8 @@ def stat_actie(request):
             speler = Speler.objects.get(id=int(data.get('speler_id')))
         except (Speler.DoesNotExist, TypeError, ValueError):
             return _fout('Kies eerst een speelster.')
+        if speler.gast_bij_id not in (None, wedstrijd.id):
+            return _fout('Deze gastspeler hoort bij een andere wedstrijd.')
 
     actie, _nieuw = StatActie.objects.get_or_create(
         client_id=client_id,

@@ -70,6 +70,11 @@ class Speler(models.Model):
     )
     # Gehashte pincode (zoals een wachtwoord), om trainingsopdrachten af te vinken
     pincode_hash = models.CharField(max_length=128, blank=True, editable=False)
+    # Gastspeler (iemand van een ander team) die alleen bij deze stats-wedstrijd meedoet.
+    # Gasten staan altijd op niet-actief, dus ze komen niet op de teampagina of bij training.
+    gast_bij = models.ForeignKey(
+        'Wedstrijd', null=True, blank=True, on_delete=models.CASCADE, related_name='gasten', editable=False,
+    )
 
     panels = [
         FieldPanel('naam'),
@@ -88,6 +93,10 @@ class Speler(models.Model):
     @property
     def heeft_pincode(self):
         return bool(self.pincode_hash)
+
+    @property
+    def is_gast(self):
+        return self.gast_bij_id is not None
 
     class Meta:
         ordering = ['rugnummer', 'naam']
@@ -901,7 +910,7 @@ class TeamPage(Page):
         context['kan_spelers_beheren'] = kan_spelers
         context['kan_pagina_bewerken'] = kan_pagina
         if kan_spelers:
-            alle = list(Speler.objects.all())
+            alle = list(Speler.objects.filter(gast_bij__isnull=True))
             context['inactieve_spelers'] = [s for s in alle if not s.actief]
             context['posities'] = Speler.POSITIES
             context['speler_data'] = {

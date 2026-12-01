@@ -30,6 +30,8 @@ from home.views import (
     sla_reactie_op,
     speler_kiezen,
     speler_wisselen,
+    gast_toevoegen,
+    gast_verwijderen,
     stat_actie,
     stat_actie_verwijderen,
     verwijder_reactie,
@@ -72,6 +74,8 @@ urlpatterns = [
     path('api/stats/wedstrijd-opslaan/', wedstrijd_opslaan, name='wedstrijd_opslaan'),
     path('api/stats/wedstrijd-verwijderen/', wedstrijd_verwijderen, name='wedstrijd_verwijderen'),
     path('api/stats/actie/', stat_actie, name='stat_actie'),
+    path('api/stats/gast-toevoegen/', gast_toevoegen, name='gast_toevoegen'),
+    path('api/stats/gast-verwijderen/', gast_verwijderen, name='gast_verwijderen'),
     path('api/stats/actie-verwijderen/', stat_actie_verwijderen, name='stat_actie_verwijderen'),
 
     # Als app op je telefoon

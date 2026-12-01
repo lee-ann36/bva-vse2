@@ -310,6 +310,8 @@
             return '<button type="button" class="btn-speler' + (gekozen === s.id ? ' gekozen' : '') + '" data-speler="' + s.id + '">' +
                 (s.nr != null ? '<span class="nr">#' + esc(s.nr) + '</span>' : '<span class="nr">&nbsp;</span>') +
                 '<span class="nm">' + esc(s.naam) + '</span>' +
+                (s.gast ? '<span class="info">gast' + ((perSpeler[s.id] || []).length ? '' :
+                    ' · <span class="text-danger" role="button" data-gast-weg="' + s.id + '">weg</span>') + '</span>' : '') +
                 '<span class="info">' + t.pts + ' pt · <span class="' + (t.pf >= 4 ? 'fouten-veel' : '') + '">' + t.pf + ' F</span></span>' +
                 '</button>';
         }).join('');
@@ -347,7 +349,39 @@
         }
     }
 
+    async function gastNieuw() {
+        const naam = (prompt('Naam van de gastspeler (van een ander team):') || '').trim();
+        if (!naam) return;
+        const nr = (prompt('Rugnummer (mag leeg blijven):') || '').trim();
+        try {
+            const res = await postJson('/api/stats/gast-toevoegen/', {
+                page_id: data.page_id, wedstrijd_id: data.wedstrijd_id, naam: naam, rugnummer: nr,
+            });
+            data.spelers.push(res.speler);
+            spelerNaam[res.speler.id] = res.speler.naam;
+            gekozen = res.speler.id;
+            render();
+        } catch (e) {
+            alert(e.message || 'Gastspeler toevoegen lukte niet. Heb je internet?');
+        }
+    }
+
+    async function gastWeg(id) {
+        if (!confirm('Gastspeler ' + (spelerNaam[id] || '') + ' weghalen?')) return;
+        try {
+            await postJson('/api/stats/gast-verwijderen/', { page_id: data.page_id, speler_id: id });
+            data.spelers = data.spelers.filter(s => s.id !== id);
+            if (gekozen === id) gekozen = null;
+            render();
+        } catch (e) {
+            alert(e.message || 'Weghalen lukte niet. Heb je internet?');
+        }
+    }
+
     live.addEventListener('click', e => {
+        const gw = e.target.closest('[data-gast-weg]');
+        if (gw) { gastWeg(Number(gw.dataset.gastWeg)); return; }
+        if (e.target.closest('[data-gast-nieuw]')) { gastNieuw(); return; }
         const speler = e.target.closest('[data-speler]');
         if (speler) {
             const id = Number(speler.dataset.speler);
